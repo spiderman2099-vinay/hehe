@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tic Tac Toe</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --accent:#7c3aed;
+      --accent-2:#06b6d4;
+      --muted:#94a3b8;
+      --x-color:#ef4444;
+      --o-color:#22c55e;
+      --glass: rgba(255,255,255,0.03);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:
+        radial-gradient(800px 400px at 10% 10%, rgba(124,58,237,0.07), transparent 10%),
+        radial-gradient(600px 300px at 90% 90%, rgba(6,182,212,0.05), transparent 10%),
+        var(--bg);
+      color: #e6eef8;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* Card */
+    .app {
+      width:min(740px, 96vw);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:16px;
+      padding:20px;
+      box-shadow: 0 8px 30px rgba(2,6,23,0.7);
+      display:grid;
+      grid-template-columns: 1fr 320px;
+      gap:18px;
+      align-items:start;
+    }
+
+    header {
+      grid-column:1 / -1;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:4px;
+    }
+    h1 {
+      font-size:20px;
+      margin:0;
+      letter-spacing:0.2px;
+    }
+    .subtitle { color:var(--muted); font-size:13px }
+
+    /* Board area */
+    .board-wrap{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      padding:18px;
+      border-radius:12px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .status {
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-size:14px;
+    }
+    .turn-indicator {
+      width:36px; height:36px;
+      border-radius:10px;
+      display:grid;place-items:center;
+      background:var(--glass);
+      border:1px solid rgba(255,255,255,0.03);
+      font-weight:600;
+    }
+
+    /* Grid */
+    .board{
+      width:100%;
+      aspect-ratio:1/1;
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:10px;
+      padding:10px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+      border-radius:12px;
+    }
+    .cell{
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+      border-radius:10px;
+      display:grid; place-items:center;
+      font-size:44px;
+      font-weight:700;
+      user-select:none;
+      cursor:pointer;
+      transition: transform .08s ease, box-shadow .12s ease;
+      box-shadow: 0 3px 8px rgba(2,6,23,0.45), inset 0 -6px 12px rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.02);
+    }
+    .cell:focus { outline:3px solid rgba(124,58,237,0.15); transform:translateY(-2px) }
+    .cell:hover { transform: translateY(-3px) }
+    .cell.disabled { cursor:default; opacity:0.9; transform:none }
+
+    .cell.x { color: var(--x-color); }
+    .cell.o { color: var(--o-color); }
+
+    /* Score / controls */
+    .sidebar {
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+      padding:18px;
+      border-radius:12px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      min-height:200px;
+      align-items:stretch;
+    }
+    .score {
+      display:flex;
+      gap:12px;
+      justify-content:space-between;
+      background:rgba(255,255,255,0.01);
+      padding:12px;
+      border-radius:10px;
+      align-items:center;
+    }
+    .player {
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .dot {
+      width:28px;height:28px;border-radius:8px;
+      display:grid;place-items:center;font-weight:700;
+    }
+    .dot.x { background: rgba(239,68,68,0.12); color:var(--x-color) }
+    .dot.o { background: rgba(34,197,94,0.12); color:var(--o-color) }
+
+    .controls { display:flex; gap:8px; flex-wrap:wrap; }
+    button {
+      appearance:none;
+      border: none;
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    .btn-primary {
+      background: linear-gradient(90deg,var(--accent),var(--accent-2));
+      color:white;
+      box-shadow: 0 6px 18px rgba(99,102,241,0.12);
+    }
+    .btn-ghost { background:transparent; color:var(--muted); border:1px dashed rgba(255,255,255,0.03) }
+
+    .small { font-size:13px; padding:6px 10px; border-radius:8px; }
+
+    /* Highlight winning cells */
+    .win {
+      box-shadow: 0 8px 30px rgba(6,182,212,0.12), 0 2px 8px rgba(124,58,237,0.08) !important;
+      transform: scale(1.03) !important;
+    }
+
+    footer.note{ grid-column:1 / -1; color:var(--muted); font-size:12px; margin-top:4px }
+    @media (max-width:760px){
+      .app { grid-template-columns:1fr; }
+      .sidebar { order:2 }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" role="application" aria-labelledby="title">
+    <header>
+      <div>
+        <h1 id="title">Tic Tac Toe</h1>
+        <div class="subtitle">Classic 3×3 — friendly two-player game</div>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="subtitle" id="moveCount">Moves: 0</div>
+        <button id="resetAll" class="small btn-ghost" title="Reset board and scores">Reset All</button>
+      </div>
+    </header>
+
+    <section class="board-wrap" aria-live="polite">
+      <div class="status">
+        <div class="turn-indicator" id="turn">X</div>
+        <div>
+          <div id="statusText">Player X — your turn</div>
+          <div class="subtitle" id="subText">Click a cell or use keyboard arrows + Enter</div>
+        </div>
+      </div>
+
+      <div class="board" id="board" role="grid" aria-label="Tic tac toe board" tabindex="0">
+        <!-- 9 cells injected by JS for easy accessibility control -->
+      </div>
+
+      <footer class="note">Tip: Use arrow keys to move focus, Enter/Space to place.</footer>
+    </section>
+
+    <aside class="sidebar" aria-label="Game controls and score">
+      <div class="score">
+        <div class="player">
+          <div class="dot x">X</div>
+          <div>
+            <div style="font-weight:700">Player X</div>
+            <div class="subtitle" id="xScore">Wins: 0</div>
+          </div>
+        </div>
+        <div style="font-size:20px; color:var(--muted)">—</div>
+        <div class="player">
+          <div class="dot o">O</div>
+          <div>
+            <div style="font-weight:700">Player O</div>
+            <div class="subtitle" id="oScore">Wins: 0</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-weight:700; margin-bottom:8px">Controls</div>
+        <div class="controls">
+          <button id="newGame" class="btn-primary small">New Round</button>
+          <button id="toggleFirst" class="small">Start: X</button>
+          <button id="clearScores" class="small btn-ghost">Clear Scores</button>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-weight:700; margin-bottom:8px">About</div>
+        <div class="subtitle" style="line-height:1.4">
+          This is a simple two-player Tic-Tac-Toe. Accessible, responsive, and easy to extend.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // Game module
+    (function(){
+      const boardEl = document.getElementById('board');
+      const turnEl = document.getElementById('turn');
+      const statusText = document.getElementById('statusText');
+      const subText = document.getElementById('subText');
+      const moveCountEl = document.getElementById('moveCount');
+      const resetAllBtn = document.getElementById('resetAll');
+      const newGameBtn = document.getElementById('newGame');
+      const toggleFirstBtn = document.getElementById('toggleFirst');
+      const clearScoresBtn = document.getElementById('clearScores');
+      const xScoreEl = document.getElementById('xScore');
+      const oScoreEl = document.getElementById('oScore');
+
+      const winningCombos = [
+        [0,1,2],[3,4,5],[6,7,8], // rows
+        [0,3,6],[1,4,7],[2,5,8], // cols
+        [0,4,8],[2,4,6]          // diags
+      ];
+
+      let cells = []; // DOM cells
+      let state = Array(9).fill(null); // 'X', 'O', or null
+      let current = 'X';
+      let turns = 0;
+      let scores = { X:0, O:0 };
+      let firstPlayer = 'X';
+      let gameOver = false;
+      let focusedIndex = 0;
+
+      // Create cells dynamically (good for accessibility)
+      function buildBoard(){
+        boardEl.innerHTML = '';
+        cells = [];
+        for(let i=0;i<9;i++){
+          const btn = document.createElement('button');
+          btn.className = 'cell';
+          btn.setAttribute('role','gridcell');
+          btn.setAttribute('aria-label', `Cell ${i+1}`);
+          btn.setAttribute('data-index', i);
+          btn.tabIndex = -1; // manage focus manually
+          btn.addEventListener('click', onCellClick);
+          btn.addEventListener('keydown', onCellKeydown);
+          boardEl.appendChild(btn);
+          cells.push(btn);
+        }
+        // ensure at least one focusable element
+        cells[0].tabIndex = 0;
+      }
+
+      function startNewRound(preserveScores=false){
+        state = Array(9).fill(null);
+        turns = 0;
+        gameOver = false;
+        current = firstPlayer;
+        focusedIndex = 0;
+        buildBoard();
+        updateUI();
+        clearHighlights();
+        statusText.textContent = `Player ${current} — your turn`;
+        subText.textContent = 'Click a cell or use keyboard arrows + Enter';
+        // focus board container for keyboard navigation
+        setTimeout(()=> cells[0].focus(), 50);
+        if(!preserveScores){
+          scores = { X:0, O:0 };
+        }
+      }
+
+      function updateUI(){
+        // update turn indicator and move count
+        turnEl.textContent = current;
+        moveCountEl.textContent = `Moves: ${turns}`;
+        xScoreEl.textContent = `Wins: ${scores.X}`;
+        oScoreEl.textContent = `Wins: ${scores.O}`;
+        // update cells visuals
+        for(let i=0;i<9;i++){
+          const val = state[i];
+          const cell = cells[i];
+          cell.classList.remove('x','o','disabled','win');
+          cell.textContent = val ? val : '';
+          if(val === 'X') cell.classList.add('x','disabled');
+          if(val === 'O') cell.classList.add('o','disabled');
+          if(!val && !gameOver) cell.tabIndex = 0;
+          else cell.tabIndex = -1;
+        }
+      }
+
+      function onCellClick(e){
+        const idx = Number(e.currentTarget.dataset.index);
+        placeAt(idx);
+      }
+
+      function onCellKeydown(e){
+        const idx = Number(e.currentTarget.dataset.index);
+        // keyboard: Enter/Space to play; arrows to move focus
+        if(e.key === 'Enter' || e.key === ' '){
+          e.preventDefault();
+          placeAt(idx);
+          return;
+        }
+        const moves = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-3, ArrowDown:3 };
+        if(e.key in moves){
+          e.preventDefault();
+          moveFocus(idx, moves[e.key]);
+        }
+      }
+
+      function moveFocus(idx, delta){
+        let next = idx + delta;
+        // wrap-around horizontally
+        if(delta === -1 || delta === 1){
+          const row = Math.floor(idx/3);
+          const col = idx % 3;
+          const newCol = (col + (delta===1?1:-1) + 3) % 3;
+          next = row*3 + newCol;
+        } else {
+          // vertical wrap
+          next = (next + 9) % 9;
+        }
+        focusedIndex = next;
+        cells[next].focus();
+      }
+
+      function placeAt(index){
+        if(gameOver) return;
+        if(state[index]) return; // occupied
+        state[index] = current;
+        turns++;
+        // check win
+        const winnerCombo = checkWinner();
+        if(winnerCombo){
+          gameOver = true;
+          highlightWin(winnerCombo);
+          scores[current]++;
+          statusText.textContent = `Player ${current} wins!`;
+          subText.textContent = 'Press New Round or Reset to play again';
+          updateUI();
+          return;
+        }
+        if(turns === 9){
+          gameOver = true;
+          statusText.textContent = `It's a draw`;
+          subText.textContent = 'Press New Round or Reset to play again';
+          updateUI();
+          return;
+        }
+        // switch
+        current = current === 'X' ? 'O' : 'X';
+        statusText.textContent = `Player ${current} — your turn`;
+        updateUI();
+      }
+
+      function checkWinner(){
+        for(const combo of winningCombos){
+          const [a,b,c] = combo;
+          if(state[a] && state[a] === state[b] && state[a] === state[c]){
+            return combo;
+          }
+        }
+        return null;
+      }
+
+      function highlightWin(combo){
+        combo.forEach(i => {
+          cells[i].classList.add('win');
+          // slightly lift winners
+          cells[i].style.transform = 'scale(1.06)';
+        });
+      }
+
+      function clearHighlights(){
+        cells.forEach(c => c.classList.remove('win'));
+      }
+
+      // Controls
+      newGameBtn.addEventListener('click', ()=> startNewRound(true));
+      resetAllBtn.addEventListener('click', ()=> {
+        firstPlayer = 'X';
+        toggleFirstBtn.textContent = 'Start: X';
+        startNewRound(false);
+      });
+      clearScoresBtn.addEventListener('click', ()=> {
+        scores = { X:0, O:0 };
+        updateUI();
+      });
+      toggleFirstBtn.addEventListener('click', ()=>{
+        firstPlayer = firstPlayer === 'X' ? 'O' : 'X';
+        toggleFirstBtn.textContent = `Start: ${firstPlayer}`;
+        startNewRound(true);
+      });
+
+      // board container keyboard to move focus with arrows when container is focused
+      boardEl.addEventListener('keydown', (e)=>{
+        // if container has focus, move to cell
+        if(e.key.startsWith('Arrow')){
+          e.preventDefault();
+          cells[0].focus();
+        }
+      });
+
+      // init
+      startNewRound();
+
+      // expose for debugging (optional)
+      window.__TIC_TAC_TOE = {
+        reset: () => startNewRound(false),
+        newRound: () => startNewRound(true),
+        state: () => ({ state: [...state], current, scores })
+      };
+    })();
+  </script>
+</body>
+</html>
